@@ -2,16 +2,23 @@
 #include <ESP32Servo.h>
 
 // Pins (change these based on your wiring)
-#define SERVO1_PIN  18
-#define SERVO2_PIN  19
-#define IR_PIN      34   // IR sensor digital output pin
-#define RELAY_PIN   23
+#define SERVO1_PIN  13
+#define SERVO2_PIN  14
+#define IR_PIN      27   // IR sensor digital output pin
+#define RELAY_PIN   26
 
 Servo servo1;
 Servo servo2;
 
 bool irTriggered = false;
 bool relayLatched = false; // prevents relay from turning on again
+
+const int servo_1_starting_pos = 165;
+const int servo_1_ending_pos = 45;
+const int servo_2_starting_pos = 0;
+const int servo_2_ending_pos = 120;
+const int IR_DETECTED = 0;
+const int IR_UNDETECTED = 1;
 
 void setup() {
   Serial.begin(115200);
@@ -29,8 +36,8 @@ void setup() {
   servo2.attach(SERVO2_PIN, 500, 2400);
 
   // Set initial servo positions
-  servo1.write(0);
-  servo2.write(180);
+  servo1.write(servo_1_starting_pos);
+  servo2.write(servo_2_starting_pos);
 
   // Relay pin setup
   pinMode(RELAY_PIN, OUTPUT);
@@ -43,25 +50,25 @@ void setup() {
 void loop() {
   int irState = digitalRead(IR_PIN);
 
-  if (irState == HIGH && !irTriggered && !relayLatched) {
-    // IR triggered (first time)
+  //IR TRIGGERED FOR THE FIRST TIME
+  if (irState == IR_DETECTED && !irTriggered && !relayLatched) {
+
     irTriggered = true;
 
-    Serial.println("IR Triggered!");
-    servo1.write(90);
-    servo2.write(90);
+    servo1.write(servo_1_ending_pos);
+    servo2.write(servo_2_ending_pos);
 
-    delay(500); // give time for servos to move
+    delay(500); //wait a moment for the servos to hit their mark
+
     digitalWrite(RELAY_PIN, HIGH); // turn relay on
-    relayLatched = true;           // latch it so it can't be re-enabled
   }
 
-  if (irState == LOW && irTriggered) {
-    // IR untriggered
-    irTriggered = false;
+  if (irState == IR_UNDETECTED && irTriggered) {
+    relayLatched = true;
 
-    Serial.println("IR Untriggered!");
     digitalWrite(RELAY_PIN, LOW); // turn relay off
-    servo2.write(180); // return servo2 back
+    servo1.write(servo_1_starting_pos);
+    servo2.write(servo_2_starting_pos); 
   }
 }
+
